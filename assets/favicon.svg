@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1A1D24" />
+      <stop offset="85%" stop-color="#111318" />
+      <stop offset="100%" stop-color="#0A0B0D" />
+    </radialGradient>
+
+    <!-- 线条发光 -->
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- 文字发光：加大到 3.5，区域放宽 -->
+    <filter id="textGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#0099CC" />
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6BB6FF" />
+      <stop offset="100%" stop-color="#1E90FF" />
+    </linearGradient>
+  </defs>
+
+  <g>
+    <circle cx="100" cy="100" r="96" fill="url(#bgGrad)" />
+
+    <path d="M 95 52.38 L 72.5 52.38 L 45 100 L 72.5 147.62 L 127.5 147.62 L 136.6 131.7"
+          fill="none" stroke="url(#cyanGrad)" stroke-width="18"
+          stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+
+    <path d="M 127.5 52.38 L 155 100"
+          fill="none" stroke="url(#blueGrad)" stroke-width="18"
+          stroke-linecap="round" filter="url(#glow)" />
+
+    <!-- Lite 文字：右移到 74.5，发光加大 -->
+    <g transform="translate(74.5, 108.62) scale(0.315)" filter="url(#textGlow)">
+      <path d="M6.06 0L39.31 0L39.31-8.54L16.42-8.54L16.42-51.10L6.06-51.10ZM48.20 0L81.97 0L81.97-8.19L70.14-8.19L70.14-37.17L68.99-38.29L48.20-37.38L48.20-29.23L60.06-29.23L60.06-8.19L48.20-8.19ZM63.53-43.58C67.48-43.58 70.14-45.96 70.14-49.70C70.14-53.45 67.48-55.76 63.53-55.76C59.57-55.76 56.88-53.45 56.88-49.70C56.88-45.96 59.57-43.58 63.53-43.58ZM115.36 1.05C118.90 1.05 122.05 0.60 124.64-0.11L124.64-8.61C121.87-7.98 119.21-7.56 116.73-7.56C111.41-7.56 109.45-8.93 109.45-15.23L109.45-29.19L123.83-29.19L123.83-37.38L109.45-37.38L109.45-47.60L99.37-47.60L99.37-37.38L90.23-37.38L90.23-29.19L99.37-29.19L99.37-15.26C99.37-1.96 103.85 1.05 115.36 1.05ZM133.28-18.80C133.28-5.74 141.09 0.84 152.18 0.84C159.43 0.84 166.78-1.96 169.54-10.12L159.78-11.48C158.34-8.29 155.58-6.93 152.22-6.93C146.83-6.93 143.85-10.57 143.47-17.29L169.61-17.29L169.61-20.97C169.61-32.59 163.42-38.22 152.64-38.22C141.26-38.22 133.28-31.92 133.28-18.80ZM143.82-23.17C144.94-28.42 148.12-30.49 152.32-30.49C156.84-30.49 159.81-28.14 159.81-23.24L159.81-23.17Z"
+            fill="#D6ECFF" />
+    </g>
+  </g>
+</svg>
