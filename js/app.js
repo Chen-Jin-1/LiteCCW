@@ -14,24 +14,29 @@ function render() {
   const path = location.pathname;
   const app = document.getElementById('app');
   
-  // 1. 匹配 /student/{oid}
+  // 匹配 /student/{oid}
   const matchStudent = path.match(/^\/student\/([a-zA-Z0-9]+)$/);
   if (matchStudent) {
     const id = matchStudent[1];
     const isUid = id.length < 15; 
     app.replaceChildren(buildHeader(), renderStudent({ oid: isUid ? null : id, number: isUid ? id : null }));
+    document.title = '个人主页 - LiteCCW'; // 这里先写死，拿到数据后再改
     syncUser();
     return;
   }
 
-  // 2. 匹配预设路由
+  // 匹配预设路由
   const view = routes[path];
   if (view) {
     app.replaceChildren(buildHeader(), view());
+    if (path === '/') document.title = 'LiteCCW - 极致轻量的 CCW 前端';
+    else if (path === '/login') document.title = '登录 - LiteCCW';
+    else document.title = 'LiteCCW';
     syncUser();
   } else {
-    // 3. 没匹配到，渲染 404
+    // 404
     app.replaceChildren(buildHeader(), render404());
+    document.title = '页面被吃了 - LiteCCW';
   }
 }
 

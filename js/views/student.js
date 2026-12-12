@@ -26,6 +26,8 @@ async function loadProfile(studentOid, studentNumber) {
   const profile = resProfile.body;
   const realOid = profile.studentOid;
 
+  document.title = `${profile.name} 的主页 - LiteCCW`;
+
   const [resDetail, resApprovals, resProjects, resFeatured] = await Promise.all([
     fetch('https://community-web.ccw.site/creation/student/detail', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ studentOid: realOid })
@@ -184,7 +186,7 @@ function renderUI(p, d, approvals, initialProjects, featured) {
         h('div', { class: 'lc-profile-meta' },
           h('div', { class: 'lc-profile-name-row' },
             h('h1', { class: 'lc-profile-name' }, p.name),
-            showGender && h('img', { src: genderIcons[p.gender], class: 'lc-gender-icon', title: p.gender === 'MALE' ? '男' : '女' }),
+            showGender ? h('img', { src: genderIcons[p.gender], class: 'lc-gender-icon', title: p.gender === 'MALE' ? '男' : '女' }) : null,
             authIcon && h('div', { class: 'lc-auth-rank-wrap' },
               h('img', { src: authIcon, class: 'lc-auth-rank-icon' }),
               h('div', { class: 'lc-auth-popover' },
