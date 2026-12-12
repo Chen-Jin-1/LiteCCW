@@ -20,7 +20,7 @@ export function renderLogin() {
   const card = h('div', { class: 'lc-card' },
     h('h1', {}, '登录 LiteCCW'),
     h('p', { class: 'lc-sub' }, tabDefs.length
-      ? '通过 CCW 官方接口认证。'
+      ? '通过 CCW 官方接口认证'
       : '登录需要安装 LiteCCW 增强脚本或账号管理器。'),
   );
 
@@ -233,6 +233,16 @@ export function renderLogin() {
       submitBtn.disabled = false;
       submitBtn.textContent = '登录';
     }
+    if (!r.ok) return showError(r.msg || '登录失败');
+      
+    setCurrentOid(r.oid);
+    if (r.token) {
+      setAuthToken(r.token);
+      await cacheSecretKey(r.oid, r.token);
+    }
+    setUserInfo(r.name, r.avatar);
+    
+    go('/');
   }
 
   refreshForm();

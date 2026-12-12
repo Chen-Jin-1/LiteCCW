@@ -44,6 +44,8 @@ body {
   background: var(--lc-bg);
   color: var(--lc-text);
   -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 /* 通用过渡 */
@@ -406,4 +408,585 @@ body {
 .lc-option input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--lc-primary);
   outline-offset: 2px;
+}
+
+/* ---- 用户头像与下拉菜单 ---- */
+.lc-user-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.lc-avatar-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--lc-text);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--lc-radius-sm);
+  transition: background var(--lc-dur-fast) var(--lc-ease);
+}
+
+.lc-avatar-btn:hover {
+  background: color-mix(in srgb, var(--lc-text) 5%, transparent);
+}
+
+.lc-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lc-surface-2);
+}
+
+.lc-avatar-placeholder {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lc-primary);
+  color: var(--lc-on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.lc-username {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 下拉菜单 */
+.lc-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  min-width: 120px;
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  box-shadow: var(--lc-shadow);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  
+  /* 默认隐藏，用 opacity 和 transform 做入场动画 */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all var(--lc-dur-fast) var(--lc-ease-out);
+  z-index: 100;
+}
+
+/* 在 .lc-user-menu 悬浮时显示 */
+.lc-user-menu:hover .lc-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* 悬停区域扩展，避免鼠标移入下拉菜单时菜单消失 */
+.lc-user-menu::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 16px;
+}
+
+.lc-dropdown a {
+  padding: 8px 12px;
+  text-decoration: none;
+  color: var(--lc-text);
+  font-size: 13px;
+  border-radius: 4px;
+  transition: background var(--lc-dur-fast) var(--lc-ease);
+}
+
+.lc-dropdown a:hover {
+  background: color-mix(in srgb, var(--lc-primary) 10%, transparent);
+  color: var(--lc-primary);
+}
+
+/* ==================== 个人主页整体布局 ==================== */
+
+.lc-profile-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.lc-profile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ==================== 头部信息卡片 ==================== */
+
+.lc-profile-header {
+  position: relative;
+  border-radius: var(--lc-radius);
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  box-shadow: var(--lc-shadow);
+  overflow: hidden;
+}
+
+.lc-profile-cover {
+  height: 220px;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--lc-surface-2);
+  border-bottom: 1px solid var(--lc-border);
+}
+
+/* 毛玻璃信息面板 */
+.lc-profile-info {
+  position: relative;
+  margin: -60px 20px 20px; /* 向上浮动盖住封面 */
+  background: rgba(29, 31, 36, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--lc-radius);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+[data-theme="light"] .lc-profile-info {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* 上半部分：头像、名字、简介、徽章 */
+.lc-profile-info-top {
+  display: flex;
+  padding: 24px;
+  gap: 24px;
+  position: relative;
+}
+
+.lc-profile-avatar-wrap {
+  flex-shrink: 0;
+}
+.lc-profile-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--lc-surface);
+  background: var(--lc-surface-2);
+  margin-top: -40px; /* 头像上浮 */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.lc-profile-meta {
+  flex: 1;
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.lc-profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.lc-profile-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--lc-text);
+}
+
+.lc-profile-bio {
+  font-size: 14px;
+  color: var(--lc-text-secondary);
+  margin-bottom: 8px;
+}
+
+/* 右侧加入时间 */
+.lc-profile-right {
+  flex-shrink: 0;
+  text-align: right;
+  padding-top: 4px;
+}
+.lc-profile-join {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+}
+
+/* 下半部分：Tab 导航 和 Stats 统计 */
+.lc-profile-info-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 24px;
+}
+
+.lc-profile-tabs-nav {
+  display: flex;
+  gap: 32px;
+}
+
+.lc-tab-item {
+  font-size: 15px;
+  color: var(--lc-text-secondary);
+  padding: 16px 0;
+  cursor: pointer;
+  position: relative;
+  transition: color var(--lc-dur-fast);
+  user-select: none;
+}
+.lc-tab-item:hover { color: var(--lc-text); }
+.lc-tab-item.active {
+  color: var(--lc-primary);
+  font-weight: 600;
+}
+.lc-tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 2px;
+  background: var(--lc-primary);
+  border-radius: 2px 2px 0 0;
+}
+
+.lc-profile-stats {
+  display: flex;
+  gap: 32px;
+  padding-bottom: 14px;
+}
+.lc-stat-item {
+  text-align: center;
+}
+.lc-stat-val {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lc-text);
+}
+.lc-stat-label {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  margin-top: 2px;
+}
+
+/* ==================== 各种小图标与徽章 ==================== */
+
+.lc-gender-icon { height: 23px; width: auto; border-radius: 4px; }
+.lc-auth-rank-icon { height: 18px; width: auto; border-radius: 4px; }
+.lc-reputation-icon { height: 22px; width: auto; }
+
+.lc-auth-rank-wrap { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.lc-auth-popover {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%) translateY(8px);
+  background: var(--lc-surface); border: 1px solid var(--lc-border); border-radius: 8px;
+  padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--lc-shadow); opacity: 0; visibility: hidden;
+  transition: all 0.2s; z-index: 100; white-space: nowrap;
+}
+.lc-auth-rank-wrap:hover .lc-auth-popover {
+  opacity: 1; visibility: visible; transform: translateX(-50%) translateY(4px);
+}
+.lc-auth-popover img { height: 18px; width: auto; }
+.lc-auth-popover span { font-size: 12px; color: var(--lc-text-secondary); }
+
+/* 徽章列表 */
+.lc-profile-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.lc-badge-group { display: flex; align-items: center; gap: 6px; }
+.lc-badge-divider { width: 1px; height: 16px; background: var(--lc-border); margin: 0 4px; }
+.lc-badge-wrap { position: relative; display: inline-flex; align-items: center; }
+.lc-badge-img { height: 27px; width: auto; border-radius: 4px; cursor: pointer; transition: filter 0.2s, opacity 0.2s; }
+.lc-badge-wrap.unadorned .lc-badge-img { opacity: 0.4; filter: grayscale(100%); }
+.lc-badge-wrap.unadorned:hover .lc-badge-img { opacity: 1; filter: grayscale(0%); }
+
+/* 徽章 Popover */
+.lc-badge-popover {
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) translateY(4px);
+  width: 260px; background: var(--lc-surface); border: 1px solid var(--lc-border); border-radius: 8px;
+  padding: 14px; box-shadow: var(--lc-shadow); opacity: 0; visibility: hidden;
+  transition: all 0.2s; z-index: 100; pointer-events: none; text-align: left;
+}
+.lc-badge-wrap:hover .lc-badge-popover { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.lc-badge-popover-head { display: flex; gap: 12px; align-items: flex-start; }
+.lc-badge-popover-icon { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+.lc-badge-popover-info h4 { margin: 0 0 4px; font-size: 14px; color: var(--lc-text); }
+.lc-badge-popover-info p { margin: 0; font-size: 12px; color: var(--lc-text-secondary); line-height: 1.4; }
+.lc-badge-popover-req { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--lc-border); font-size: 12px; color: var(--lc-text-secondary); line-height: 1.5; }
+
+/* ==================== 两栏内容区（作品、留言、档案等） ==================== */
+
+.lc-profile-tab-content {
+  margin-top: 10px;
+}
+
+.lc-profile-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.lc-profile-col-left,
+.lc-profile-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 通用卡片容器 */
+.lc-widget {
+  background: var(--lc-surface);
+  border-radius: var(--lc-radius);
+  border: 1px solid var(--lc-border);
+  box-shadow: var(--lc-shadow);
+  padding: 20px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.lc-widget-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+  border-bottom: 1px solid var(--lc-border);
+  padding-bottom: 10px;
+}
+
+/* ==================== 作品网格 ==================== */
+
+.lc-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+/* 代表作单独布局时允许独占一行，也可以自适应 */
+.lc-featured-section {
+  margin-bottom: 10px;
+}
+.lc-featured-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+}
+
+.lc-project-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px; /* 加大圆角 */
+  text-decoration: none;
+  color: var(--lc-text);
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.lc-project-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--lc-shadow);
+  border-color: var(--lc-primary);
+}
+
+.lc-project-cover {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  background: var(--lc-surface-2);
+  border-bottom: 1px solid var(--lc-border);
+}
+
+.lc-project-info {
+  padding: 12px;
+}
+
+.lc-project-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 数据图标排版 */
+.lc-project-stats {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+}
+
+.lc-project-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lc-project-stat img {
+  width: 14px;
+  height: 14px;
+  opacity: 0.7;
+}
+
+/* ==================== 分页与占位 ==================== */
+
+.lc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border);
+}
+.lc-btn-page {
+  padding: 6px 14px;
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  background: var(--lc-bg);
+  color: var(--lc-text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.lc-btn-page:hover:not(:disabled) {
+  border-color: var(--lc-primary);
+  color: var(--lc-primary);
+}
+.lc-btn-page:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lc-placeholder {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--lc-text-secondary);
+  font-size: 14px;
+  background: var(--lc-bg);
+  border-radius: var(--lc-radius-sm);
+  border: 1px dashed var(--lc-border);
+}
+
+.lc-loading {
+  text-align: center;
+  padding: 80px 0;
+  color: var(--lc-text-secondary);
+}
+
+/* ==================== 个人档案列表与自我介绍 ==================== */
+
+.lc-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lc-info-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.lc-info-label {
+  color: var(--lc-text-secondary);
+}
+.lc-info-value {
+  color: var(--lc-text);
+}
+
+.lc-intro-content {
+  font-size: 14px;
+  line-height: 1.6;
+  word-wrap: break-word;
+  color: var(--lc-text);
+}
+.lc-intro-content a {
+  color: var(--lc-primary);
+  text-decoration: none;
+}
+.lc-intro-content a:hover {
+  text-decoration: underline;
+}
+.lc-intro-content img {
+  max-width: 100%;
+  border-radius: var(--lc-radius-sm);
+  margin: 8px 0;
+}
+.lc-intro-content hr {
+  border: none;
+  border-top: 1px solid var(--lc-border);
+  margin: 16px 0;
+}
+.lc-intro-content p, .lc-intro-content div {
+  margin: 8px 0;
+}
+
+/* ==================== 响应式调整 ==================== */
+
+@media (max-width: 800px) {
+  .lc-profile-body {
+    grid-template-columns: 1fr;
+  }
+  .lc-profile-info-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .lc-profile-right {
+    text-align: center;
+    margin-top: 10px;
+  }
+  .lc-profile-name-row {
+    justify-content: center;
+  }
+  .lc-profile-info-bottom {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 10px;
+  }
+  .lc-profile-tabs-nav {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 5px;
+  }
+  .lc-tab-item {
+    white-space: nowrap;
+  }
+  .lc-profile-stats {
+    margin-top: 10px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+.lc-profile-join {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  gap: 12px; /* 给竖线两边留出间距 */
+}
+
+.lc-info-divider {
+  display: inline-block;
+  width: 1px;
+  height: 12px; /* 高度略低于文字 */
+  background: var(--lc-border); /* 借用主题边框色 */
+  opacity: 0.6; /* 稍微降低对比度，显得更精致 */
 }

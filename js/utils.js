@@ -7,6 +7,7 @@ export const h = (tag, props = {}, ...children) => {
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = v;
     else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k === 'html') el.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k in el) el[k] = v;
     else el.setAttribute(k, v);
@@ -29,4 +30,31 @@ export function closeModal(mask, done) {
   const finish = () => { mask.remove(); done?.(); };
   mask.addEventListener('animationend', finish, { once: true });
   setTimeout(finish, 400);
+}
+
+export function showModal({ title, content, confirmText = '确定', cancelText = '取消', onConfirm, onCancel }) {
+  const mask = h('div', { class: 'lc-modal-mask' });
+  
+  const modal = h('div', { class: 'lc-modal' },
+    h('h2', {}, title),
+    h('div', { class: 'lc-modal-body', style: 'font-size:14px; line-height:1.6; color:var(--lc-text-secondary); margin-bottom: 20px;' }, content),
+    h('div', { style: 'display:flex; justify-content:flex-end; gap:12px;' },
+      cancelText && h('button', { 
+        class: 'lc-btn-primary', 
+        style: 'width:auto; padding:8px 16px; background:var(--lc-surface-2); color:var(--lc-text);',
+        onClick: () => { closeModal(mask); onCancel?.(); } 
+      }, cancelText),
+      h('button', { 
+        class: 'lc-btn-primary', 
+        style: 'width:auto; padding:8px 16px; margin-top:0;',
+        onClick: () => { closeModal(mask); onConfirm?.(); } 
+      }, confirmText)
+    )
+  );
+
+  mask.append(modal);
+  mask.addEventListener('click', (e) => { 
+    if (e.target === mask) { closeModal(mask); onCancel?.(); } 
+  });
+  document.body.append(mask);
 }
