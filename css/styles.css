@@ -990,3 +990,164 @@ body {
   background: var(--lc-border); /* 借用主题边框色 */
   opacity: 0.6; /* 稍微降低对比度，显得更精致 */
 }
+
+/* ==================== 首页样式 ==================== */
+
+.lc-home-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 60px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--lc-header-h));
+  animation: lc-fade-in var(--lc-dur-slow) var(--lc-ease-out);
+}
+
+.lc-home-hero {
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.lc-home-title {
+  font-size: 40px;
+  font-weight: 700;
+  margin: 0 0 16px;
+  background: linear-gradient(135deg, var(--lc-primary), #00e5ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: lc-fade-up 0.6s var(--lc-ease-out) both;
+}
+
+.lc-home-subtitle {
+  font-size: 16px;
+  color: var(--lc-text-secondary);
+  margin: 0 0 32px;
+  animation: lc-fade-up 0.6s var(--lc-ease-out) 0.1s both;
+}
+
+.lc-home-actions {
+  animation: lc-fade-up 0.6s var(--lc-ease-out) 0.2s both;
+}
+
+.lc-home-actions .lc-btn-primary {
+  border-radius: 24px; /* 胶囊按钮 */
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--lc-primary) 30%, transparent);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.lc-home-actions .lc-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--lc-primary) 40%, transparent);
+}
+
+.lc-home-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  width: 100%;
+}
+
+.lc-home-feature-card {
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius);
+  padding: 32px 24px;
+  text-align: center;
+  transition: transform 0.3s var(--lc-ease-out), box-shadow 0.3s;
+  animation: lc-fade-up 0.6s var(--lc-ease-out) both;
+}
+
+.lc-home-feature-card:nth-child(1) { animation-delay: 0.2s; }
+.lc-home-feature-card:nth-child(2) { animation-delay: 0.3s; }
+.lc-home-feature-card:nth-child(3) { animation-delay: 0.4s; }
+
+.lc-home-feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--lc-shadow);
+  border-color: color-mix(in srgb, var(--lc-primary) 40%, var(--lc-border));
+}
+
+.lc-feature-icon {
+  font-size: 36px;
+  margin-bottom: 16px;
+}
+
+.lc-feature-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--lc-text);
+}
+
+.lc-feature-desc {
+  font-size: 14px;
+  color: var(--lc-text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 动画关键帧 */
+@keyframes lc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lc-fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .lc-home-features {
+    grid-template-columns: 1fr;
+  }
+  .lc-home-title {
+    font-size: 32px;
+  }
+  .lc-home-page {
+    padding: 40px 20px;
+  }
+}
+
+/* ==================== 404 页面样式 ==================== */
+.lc-404-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--lc-header-h));
+  text-align: center;
+  animation: lc-fade-in var(--lc-dur) var(--lc-ease-out);
+}
+
+.lc-404-code {
+  font-size: 120px;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0 0 16px;
+  background: linear-gradient(135deg, var(--lc-primary), #00e5ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: lc-404-float 3s ease-in-out infinite;
+}
+
+.lc-404-title {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--lc-text);
+}
+
+.lc-404-desc {
+  font-size: 14px;
+  color: var(--lc-text-secondary);
+  margin: 0;
+}
+
+/* 404 数字的呼吸浮动效果 */
+@keyframes lc-404-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}

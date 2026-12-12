@@ -268,7 +268,7 @@ function renderProjectGrid(projects, isFeatured = false) {
   
   return h('div', { class: 'lc-project-grid' },
     ...projects.map(proj => {
-      const cover = proj.latestCoverLink || proj.creationRelease?.coverLink;
+      const cover = proj.featuredCoverLink || proj.creationRelease?.coverLink;
       // 如果是代表作，卡片可以占满或单独定制宽度
       const style = isFeatured ? 'width: 100%; max-width: 320px;' : '';
       

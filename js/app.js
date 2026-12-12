@@ -2,7 +2,8 @@ import { h, go } from './utils.js';
 import { getCurrentOid, getUserInfo, clearLogin, syncUserInfo } from './api.js';
 import { renderHome } from './views/home.js';
 import { renderLogin } from './views/login.js';
-import { renderStudent } from './views/student.js'; // 引入
+import { renderStudent } from './views/student.js';
+import { render404 } from './views/404.js'; // 引入 404
 
 const routes = {
   '/': renderHome,
@@ -13,50 +14,48 @@ function render() {
   const path = location.pathname;
   const app = document.getElementById('app');
   
-  // 匹配 /student/{oid} 或 /student/{number}
+  // 1. 匹配 /student/{oid}
   const matchStudent = path.match(/^\/student\/([a-zA-Z0-9]+)$/);
   if (matchStudent) {
     const id = matchStudent[1];
-    // 简单判断：CCW 的 OID 一般是 24 位十六进制，UID 是 9 位数字
-    // 或者统一传参给 renderStudent 内部处理
-    const isOid = id.length === 24; 
-    app.replaceChildren(buildHeader(), renderStudent({ oid: isOid ? id : null, number: isOid ? null : id }));
+    const isUid = id.length < 15; 
+    app.replaceChildren(buildHeader(), renderStudent({ oid: isUid ? null : id, number: isUid ? id : null }));
+    syncUser();
     return;
   }
 
-  const view = routes[path] || routes['/'];
-  app.replaceChildren(buildHeader(), view());
-
-  // 异步同步最新用户信息
-  if (getCurrentOid()) {
-    syncUserInfo().then(res => {
-      if (!res) {
-        // 如果 401 被登出，重新渲染 header
-        if (!getCurrentOid()) render();
-        return;
-      }
-      
-      // 局部更新头像和昵称的 DOM
-      const nameEl = document.querySelector('.lc-username');
-      const imgEl = document.querySelector('.lc-avatar');
-      const placeholderEl = document.querySelector('.lc-avatar-placeholder');
-      
-      if (nameEl && nameEl.textContent !== res.name) {
-        nameEl.textContent = res.name;
-      }
-      if (imgEl && res.avatar && imgEl.src !== res.avatar) {
-        imgEl.src = res.avatar;
-      }
-      // 如果之前没头像，现在有了，需要替换
-      if (placeholderEl && res.avatar) {
-        const img = document.createElement('img');
-        img.className = 'lc-avatar';
-        img.src = res.avatar;
-        img.alt = res.name;
-        placeholderEl.replaceWith(img);
-      }
-    });
+  // 2. 匹配预设路由
+  const view = routes[path];
+  if (view) {
+    app.replaceChildren(buildHeader(), view());
+    syncUser();
+  } else {
+    // 3. 没匹配到，渲染 404
+    app.replaceChildren(buildHeader(), render404());
   }
+}
+
+// 提取公共的用户信息同步逻辑
+function syncUser() {
+  if (!getCurrentOid()) return;
+  syncUserInfo().then(res => {
+    if (!res && !getCurrentOid()) return render(); // 401 被登出重新渲染
+    if (!res) return;
+
+    const nameEl = document.querySelector('.lc-username');
+    const imgEl = document.querySelector('.lc-avatar');
+    const placeholderEl = document.querySelector('.lc-avatar-placeholder');
+    
+    if (nameEl && nameEl.textContent !== res.name) nameEl.textContent = res.name;
+    if (imgEl && res.avatar && imgEl.src !== res.avatar) imgEl.src = res.avatar;
+    if (placeholderEl && res.avatar) {
+      const img = document.createElement('img');
+      img.className = 'lc-avatar';
+      img.src = res.avatar;
+      img.alt = res.name;
+      placeholderEl.replaceWith(img);
+    }
+  });
 }
 
 function buildHeader() {
