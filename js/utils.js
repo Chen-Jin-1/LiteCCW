@@ -37,16 +37,15 @@ export function showModal({ title, content, confirmText = '确定', cancelText =
   
   const modal = h('div', { class: 'lc-modal' },
     h('h2', {}, title),
-    h('div', { class: 'lc-modal-body', style: 'font-size:14px; line-height:1.6; color:var(--lc-text-secondary); margin-bottom: 20px;' }, content),
-    h('div', { style: 'display:flex; justify-content:flex-end; gap:12px;' },
-      cancelText && h('button', { 
-        class: 'lc-btn-primary', 
-        style: 'width:auto; padding:8px 16px; background:var(--lc-surface-2); color:var(--lc-text);',
+    h('div', { class: 'lc-modal-body', style: 'font-size:14px; line-height:1.6; color:var(--lc-text-secondary); margin-bottom: 12px;' }, content),
+    h('div', { class: 'lc-modal-actions' },
+      cancelText ? h('button', { 
+        class: 'lc-btn-secondary', 
         onClick: () => { closeModal(mask); onCancel?.(); } 
-      }, cancelText),
+      }, cancelText) : null,
+      
       h('button', { 
         class: 'lc-btn-primary', 
-        style: 'width:auto; padding:8px 16px; margin-top:0;',
         onClick: () => { closeModal(mask); onConfirm?.(); } 
       }, confirmText)
     )

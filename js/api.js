@@ -50,7 +50,6 @@ export async function cacheSecretKey(oid, token) {
   }
 }
 
-// 生成 a 头：md5('ccw' + body + b, secretKey)
 function buildAHeader(body, secretKey) {
   const b = String(Date.now());
   const a = md5('ccw' + body + b, secretKey);
@@ -60,33 +59,31 @@ function buildAHeader(body, secretKey) {
 export async function authedFetch(url, body = '{}') {
   const oid = getCurrentOid();
   const token = getAuthToken();
-  if (!oid || !token) throw new AuthError('未登录');
+  let secretKey;
 
-  let secretKey = getCachedKey(oid);
-  if (!secretKey) {
-    secretKey = await fetchSecretKey(token);
-    setCachedKey(oid, secretKey);
-  }
+  if (token) {
+    secretKey = getCachedKey(oid);
+    if (!secretKey) {
+      secretKey = await fetchSecretKey(token);
+      setCachedKey(oid, secretKey);
+    }
+  } else secretKey = '0025dd49';
 
   const { a, b } = buildAHeader(body, secretKey);
   
-  // 使用 Header 中的 Token 鉴权，避开 Cookie 拦截
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'Token': token,
-      'a': a,
-      'b': b
-    },
-    body,
-  });
+  const headers = { 'content-type': 'application/json', 'a': a, 'b': b };
+  if (token) headers['Token'] = token;
+  else headers['Guest-Id'] = 'LiteCCW';
+
+  const res = await fetch(url, { method: 'POST', headers, body });
   const data = await res.json();
 
-  if (isAuthFail(data)) {
+  // 如果已登录却返回了 401，说明 Token 失效
+  if (token && isAuthFail(data)) {
     clearLogin();
     throw new AuthError('登录已失效');
   }
+  
   return data;
 }
 

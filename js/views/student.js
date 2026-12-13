@@ -1,13 +1,39 @@
 import { h, go, showModal } from '../utils.js';
 import { parseRichText } from '../rich-text.js';
+import { renderCommentSection } from '../components/comments.js'; 
 
 export function renderStudent(params) {
   const wrap = h('div', { class: 'lc-student-wrap' });
-  const loading = h('div', { class: 'lc-loading' }, '加载中...');
-  wrap.append(loading);
+  wrap.append(h('div', { class: 'lc-loading' }, '加载中...'));
 
-  loadProfile(params.oid, params.number).then(({ profile, detail, approvals, projects, featured }) => {
-    wrap.replaceChildren(renderUI(profile, detail, approvals, projects, featured));
+  fetchProfileData(params.oid, params.number).then(({ profile, detail }) => {
+    document.title = `${profile.name} 的主页 - LiteCCW`;
+    const { pageNode, updateApprovals, updateFeatured, updateProjects } = buildUISkeleton(profile, detail);
+    wrap.replaceChildren(pageNode);
+
+    const realOid = profile.studentOid;
+    
+    // 并行加载补充数据
+    fetch('https://community-web.ccw.site/creation/introduction/detail', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, 
+      body: JSON.stringify({ studentOid: realOid })
+    }).then(r => r.json()).then(res => {
+      if (res.body) updateFeatured(res.body);
+    }).catch(console.error);
+
+    fetch('https://community-web.ccw.site/creation/page_by_student?page=1&perPage=7&sortType=DESC', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, 
+      body: JSON.stringify({ perPage: 7, page: 1, studentOids: [realOid] })
+    }).then(r => r.json()).then(res => {
+      updateProjects(res.body?.data || []);
+    }).catch(console.error);
+
+    fetch('https://community-web.ccw.site/approval/list', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ objectId: realOid, objectType: 'STUDENT' })
+    }).then(r => r.json()).then(res => {
+      updateApprovals(res.body || []);
+    }).catch(console.error);
+
   }).catch(e => {
     wrap.replaceChildren(h('div', { class: 'lc-error' }, e.message || '加载失败'));
   });
@@ -15,50 +41,26 @@ export function renderStudent(params) {
   return wrap;
 }
 
-async function loadProfile(studentOid, studentNumber) {
+async function fetchProfileData(studentOid, studentNumber) {
   const body = studentOid ? { studentOid } : { studentNumber };
-  
   const resProfile = await fetch('https://community-web.ccw.site/students/profile', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
   }).then(r => r.json());
 
   if (!resProfile.body) throw new Error(resProfile.msg || '获取用户信息失败');
   const profile = resProfile.body;
-  const realOid = profile.studentOid;
 
-  document.title = `${profile.name} 的主页 - LiteCCW`;
+  const resDetail = await fetch('https://community-web.ccw.site/creation/student/detail', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ studentOid: profile.studentOid })
+  }).then(r => r.json());
 
-  const [resDetail, resApprovals, resProjects, resFeatured] = await Promise.all([
-    fetch('https://community-web.ccw.site/creation/student/detail', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ studentOid: realOid })
-    }).then(r => r.json()),
-    fetch('https://community-web.ccw.site/approval/list', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ objectId: realOid, objectType: 'STUDENT' })
-    }).then(r => r.json()),
-    fetch('https://community-web.ccw.site/creation/page_by_student?page=1&perPage=7&sortType=DESC', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, 
-      body: JSON.stringify({ perPage: 7, page: 1, studentOids: [realOid] })
-    }).then(r => r.json()),
-    fetch('https://community-web.ccw.site/creation/introduction/detail', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, 
-      body: JSON.stringify({ studentOid: realOid })
-    }).then(r => r.json())
-  ]);
-
-  return { 
-    profile, 
-    detail: resDetail.body, 
-    approvals: resApprovals.body || [], 
-    projects: resProjects.body?.data || [],
-    featured: resFeatured.body // 代表作可能为 null
-  };
+  return { profile, detail: resDetail.body };
 }
 
-function renderUI(p, d, approvals, initialProjects, featured) {
+function buildUISkeleton(p, d) {
   const cover = p.memberArchive?.homepageCover;
   const bio = p.bio || '';
   const showGender = !p.hideGender && p.gender;
-  
   const genderIcons = {
     MALE: 'https://m.ccw.site/user_projects_assets/2a863e3f4c17c4ae02c67e8c7395932a.svg',
     FEMALE: 'https://m.ccw.site/user_projects_assets/2c787141c181142b78c062e256902eb0.svg'
@@ -74,39 +76,11 @@ function renderUI(p, d, approvals, initialProjects, featured) {
   const authText = authRanks[p.identityAuthRank] || '';
   const authIcon = p.identityAuthRank ? `https://m.ccw.site/community/icons/Id_Auth_Rank_${p.identityAuthRank}.png` : null;
   const authPopover = p.identityAuthRank ? `https://m.ccw.site/community/icons/Id_Auth_Rank_${p.identityAuthRank}_popover.png` : null;
-
   const lastActive = p.lastLoginAt ? formatRelativeTime(p.lastLoginAt) : '未知';
 
-  // --- 徽章 ---
-  const adornedBadges = approvals.filter(a => a.adorned);
-  const unadornedBadges = approvals.filter(a => !a.adorned);
-  let badgesHtml = null;
-  if (approvals.length > 0) {
-    const renderBadgeGroup = (list) => list.map(a => {
-      const tagInfo = a.approvalTag || {};
-      return h('div', { class: `lc-badge-wrap ${a.adorned ? '' : 'unadorned'}` },
-        h('img', { src: a.approvalIconLink, class: 'lc-badge-img', alt: a.approvalTagName }),
-        h('div', { class: 'lc-badge-popover' },
-          h('div', { class: 'lc-badge-popover-head' },
-            tagInfo.mediumImage && h('img', { src: tagInfo.mediumImage, class: 'lc-badge-popover-icon' }),
-            h('div', { class: 'lc-badge-popover-info' },
-              h('h4', {}, tagInfo.name || a.approvalTagName),
-              h('p', {}, tagInfo.description || '')
-            )
-          ),
-          tagInfo.prerequisite && h('div', { class: 'lc-badge-popover-req' }, `获取条件：${tagInfo.prerequisite}`)
-        )
-      );
-    });
+  const headerBadgesContainer = h('div', { class: 'lc-profile-badges' });
 
-    badgesHtml = h('div', { class: 'lc-profile-badges' },
-      adornedBadges.length > 0 && h('div', { class: 'lc-badge-group' }, renderBadgeGroup(adornedBadges)),
-      adornedBadges.length > 0 && unadornedBadges.length > 0 && h('div', { class: 'lc-badge-divider' }),
-      unadornedBadges.length > 0 && h('div', { class: 'lc-badge-group' }, renderBadgeGroup(unadornedBadges))
-    );
-  }
-
-  // --- Tab 状态 ---
+  // --- Tab 状态与节点 ---
   let currentTab = 'home';
   const tabContents = h('div', { class: 'lc-profile-tab-content' });
   
@@ -121,6 +95,24 @@ function renderUI(p, d, approvals, initialProjects, featured) {
 
   const tabsNav = h('div', { class: 'lc-profile-tabs-nav' });
   
+  // 主页内容容器
+  const leftCol = h('div', { class: 'lc-profile-col-left' },
+    h('div', { class: 'lc-widget lc-fade-up', style: 'animation-delay: 0.1s' },
+      h('div', { class: 'lc-widget-header' },
+        h('h2', { class: 'lc-widget-title', style: 'border:none; padding:0;' }, '最新作品')
+      ),
+      h('div', { class: 'lc-latest-projects-placeholder lc-loading', style: 'padding: 40px 0;' }, '加载作品中...')
+    ),
+    h('div', { class: 'lc-widget lc-fade-up', style: 'animation-delay: 0.2s' },
+      h('div', { class: 'lc-widget-header', style: 'margin-bottom: 16px;' },
+        h('h2', { class: 'lc-widget-title', style: 'border:none; padding:0;' }, '留言板')
+      ),
+      renderCommentSection({ subjectOid: p.studentOid })
+    )
+  );
+
+  const rightCol = h('div', { class: 'lc-profile-col-right' }, ...renderRightPanel(p));
+
   function renderTab() {
     tabsNav.replaceChildren(...tabList.map(t => 
       h('div', { 
@@ -134,39 +126,12 @@ function renderUI(p, d, approvals, initialProjects, featured) {
     ));
 
     if (currentTab === 'home') {
-      // 如果有代表作，单独展示，否则显示提示
-      const featuredNode = featured 
-        ? h('div', { class: 'lc-featured-section' },
-            h('h3', { class: 'lc-featured-title' }, '代表作'),
-            renderProjectGrid([featured], true)
-          )
-        : null;
-
       tabContents.replaceChildren(
-        h('div', { class: 'lc-profile-body' },
-          h('div', { class: 'lc-profile-col-left' },
-            featuredNode,
-            h('div', { class: 'lc-widget' },
-              h('div', { class: 'lc-widget-header' },
-                h('h2', { class: 'lc-widget-title', style: 'border:none; padding:0;' }, '最新作品')
-              ),
-              renderProjectGrid(initialProjects.slice(0, 7), false)
-            ),
-            h('div', { class: 'lc-widget' },
-              h('h2', { class: 'lc-widget-title' }, '留言板 (待接入)'),
-              h('div', { class: 'lc-placeholder' }, '留言板 API 尚未接入')
-            )
-          ),
-          h('div', { class: 'lc-profile-col-right' },
-            renderRightPanel(p)
-          )
-        )
+        h('div', { class: 'lc-profile-body' }, leftCol, rightCol)
       );
     } else if (currentTab === 'all') {
       tabContents.replaceChildren(
-        h('div', { class: 'lc-widget', style: 'width:100%;' },
-          renderProjectGridWithPagination(p.studentOid)
-        )
+        h('div', { class: 'lc-widget', style: 'width:100%;' }, renderProjectGridWithPagination(p.studentOid))
       );
     } else {
       tabContents.replaceChildren(
@@ -175,8 +140,7 @@ function renderUI(p, d, approvals, initialProjects, featured) {
     }
   }
 
-  // --- 头部信息 ---
-  const headerSection = h('div', { class: 'lc-profile-header' },
+  const headerSection = h('div', { class: 'lc-profile-header lc-fade-up' },
     h('div', { class: 'lc-profile-cover', style: cover ? `background-image: url(${cover})` : '' }),
     h('div', { class: 'lc-profile-info' },
       h('div', { class: 'lc-profile-info-top' },
@@ -186,24 +150,24 @@ function renderUI(p, d, approvals, initialProjects, featured) {
         h('div', { class: 'lc-profile-meta' },
           h('div', { class: 'lc-profile-name-row' },
             h('h1', { class: 'lc-profile-name' }, p.name),
-            showGender ? h('img', { src: genderIcons[p.gender], class: 'lc-gender-icon', title: p.gender === 'MALE' ? '男' : '女' }) : null,
-            authIcon && h('div', { class: 'lc-auth-rank-wrap' },
+            showGender ? h('img', { src: genderIcons[p.gender], class: 'lc-gender-icon' }) : null,
+            authIcon ? h('div', { class: 'lc-auth-rank-wrap' },
               h('img', { src: authIcon, class: 'lc-auth-rank-icon' }),
               h('div', { class: 'lc-auth-popover' },
                 h('img', { src: authPopover }),
                 h('span', {}, authText)
               )
-            ),
+            ) : null,
             h('img', { src: repIcon, class: 'lc-reputation-icon', title: `信誉分：${score}` })
           ),
-          bio && h('div', { class: 'lc-profile-bio' }, bio),
-          badgesHtml
+          bio ? h('div', { class: 'lc-profile-bio' }, bio) : null,
+          headerBadgesContainer
         ),
         h('div', { class: 'lc-profile-right' },
           h('div', { class: 'lc-profile-join' },
-            `已加入共创世界：${p.studentCreatedDays || '未知'} 天`,
+            h('span', {}, `已加入共创世界：${p.studentCreatedDays} 天`),
             h('span', { class: 'lc-info-divider' }),
-            `最近活跃：${lastActive}`
+            h('span', {}, `最近活跃：${lastActive}`)
           )
         )
       ),
@@ -220,13 +184,173 @@ function renderUI(p, d, approvals, initialProjects, featured) {
     )
   );
 
-  const mainContainer = h('div', { class: 'lc-profile-main' },
-    headerSection,
-    tabContents
+  const pageNode = h('div', { class: 'lc-profile-page' },
+    h('div', { class: 'lc-profile-main' }, headerSection, tabContents)
   );
 
   renderTab();
-  return h('div', { class: 'lc-profile-page' }, mainContainer);
+
+  // 暴露给外部的更新函数
+  const updateApprovals = (approvals) => {
+    if (approvals.length > 0) {
+      headerBadgesContainer.replaceChildren(...renderBadges(approvals)); // 修复：加上展开运算符
+    }
+  };
+
+  const updateFeatured = (featured) => {
+    const featuredNode = h('div', { class: 'lc-featured-section lc-fade-up' },
+      h('h3', { class: 'lc-widget-title', style: 'border:none; padding:0;' }, '代表作'),
+      renderProjectGrid([featured])
+    );
+    leftCol.prepend(featuredNode);
+  };
+
+  const updateProjects = (projects) => {
+    const gridNode = h('div', { class: 'lc-project-grid' }, ...projects.slice(0, 4).map((proj, i) => renderProjectCard(proj, i)));
+    leftCol.querySelector('.lc-latest-projects-placeholder')?.replaceWith(gridNode);
+  };
+
+  return { pageNode, updateApprovals, updateFeatured, updateProjects };
+}
+
+// 渲染徽章
+function renderBadges(approvals) {
+  const adornedBadges = approvals.filter(a => a.adorned);
+  const unadornedBadges = approvals.filter(a => !a.adorned);
+  
+  const renderBadgeGroup = (list) => list.map((a, i) => {
+    const tagInfo = a.approvalTag || {};
+    return h('div', {
+      class: `lc-badge-wrap lc-fade-up ${a.adorned ? '' : 'unadorned'}`,
+      style: `animation-delay: ${i * 0.05}s`
+    },
+      h('img', { src: a.approvalIconLink, class: 'lc-badge-img', alt: a.approvalTagName }),
+      h('div', { class: 'lc-badge-popover' },
+        h('div', { class: 'lc-badge-popover-head' },
+          tagInfo.mediumImage ? h('img', { src: tagInfo.mediumImage, class: 'lc-badge-popover-icon' }) : null,
+          h('div', { class: 'lc-badge-popover-info' },
+            h('h4', {}, tagInfo.name || a.approvalTagName),
+            h('p', { html: tagInfo.description }),
+          )
+        ),
+        tagInfo.prerequisite ? h('div', { class: 'lc-badge-popover-req' }, tagInfo.prerequisite) : null
+      )
+    );
+  });
+
+  // 返回节点数组
+  return [
+    adornedBadges.length > 0 ? h('div', { class: 'lc-badge-group' }, renderBadgeGroup(adornedBadges)) : null,
+    (adornedBadges.length > 0 && unadornedBadges.length > 0) ? h('div', { class: 'lc-badge-divider' }) : null,
+    unadornedBadges.length > 0 ? h('div', { class: 'lc-badge-group' }, renderBadgeGroup(unadornedBadges)) : null
+  ].filter(Boolean);
+}
+
+// 作品卡片（加入延迟动画）
+function renderProjectCard(proj, index) {
+  const cover = proj.featuredCoverLink || proj.creationRelease?.coverLink;
+  return h('a', { 
+    href: `/detail/${proj.oid}`, 
+    class: 'lc-project-card lc-fade-up',
+    style: `animation-delay: ${0.1 + index * 0.05}s`,
+    onClick: e => { e.preventDefault(); }
+  },
+    h('img', { src: cover, class: 'lc-project-cover', alt: proj.title }),
+    h('div', { class: 'lc-project-info' },
+      h('div', { class: 'lc-project-title', title: proj.title }, proj.title),
+      h('div', { class: 'lc-project-stats' },
+        h('span', { class: 'lc-project-stat' }, h('img', { src: 'https://m.ccw.site/user_projects_assets/25432a91ed06ced8e3ee3950086bc65f.svg' }), String(proj.viewCount || 0)),
+        h('span', { class: 'lc-project-stat' }, h('img', { src: 'https://m.ccw.site/user_projects_assets/5af3e5539986ec53cd67303bca5be4ef.svg' }), String(proj.likeCount || 0)),
+        h('span', { class: 'lc-project-stat' }, h('img', { src: 'https://m.ccw.site/user_projects_assets/68f383a37c5d0c0e4f1256baa94a7f01.svg' }), String(proj.commentCount || 0))
+      )
+    )
+  );
+}
+
+function renderProjectGrid(projects) {
+  return h('div', { class: 'lc-project-grid' }, ...projects.map((proj, i) => renderProjectCard(proj, i)));
+}
+
+// 全部作品分页组件
+function renderProjectGridWithPagination(studentOid) {
+  const container = h('div', { class: 'lc-all-projects' });
+  const perPage = 20;
+
+  async function loadPage(page) {
+    container.replaceChildren(h('div', { class: 'lc-loading' }, '加载中...'));
+    try {
+      const res = await fetch(`https://community-web.ccw.site/creation/page_by_student?page=${page}&perPage=${perPage}&sortType=DESC`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, 
+        body: JSON.stringify({ perPage, page, studentOids: [studentOid] })
+      }).then(r => r.json());
+      
+      const data = res.body?.data || [];
+      const totalPages = res.body?.totalPages || 1;
+
+      if (!data.length) return container.replaceChildren(h('div', { class: 'lc-placeholder' }, '暂无作品'));
+
+      const grid = renderProjectGrid(data);
+      
+      // --- 构建分页按钮 ---
+      const paginationBtns = [];
+      
+      // 1. 上一页
+      paginationBtns.push(
+        h('button', { class: 'lc-btn-page', disabled: page === 1, onClick: () => loadPage(page - 1) }, '上一页')
+      );
+
+      // 2. 页码（带省略号逻辑）
+      const pages = [];
+      if (totalPages <= 7) {
+        // 页数少，全显示
+        for (let i = 1; i <= totalPages; i++) pages.push(i);
+      } else {
+        // 页数多，计算显示的页码范围
+        pages.push(1);
+        if (page > 3) pages.push('...');
+        
+        let start = Math.max(2, page - 1);
+        let end = Math.min(totalPages - 1, page + 1);
+        
+        // 如果当前页靠近开头，多显示几个
+        if (page <= 3) end = 4;
+        // 如果当前页靠近结尾，多显示几个
+        if (page >= totalPages - 2) start = totalPages - 3;
+        
+        for (let i = start; i <= end; i++) pages.push(i);
+        
+        if (page < totalPages - 2) pages.push('...');
+        pages.push(totalPages);
+      }
+
+      pages.forEach(p => {
+        if (p === '...') {
+          paginationBtns.push(h('span', { class: 'lc-page-ellipsis' }, '...'));
+        } else {
+          paginationBtns.push(
+            h('button', { 
+              class: `lc-btn-page ${p === page ? 'active' : ''}`, 
+              onClick: () => { if (p !== page) loadPage(p); } 
+            }, String(p))
+          );
+        }
+      });
+
+      // 3. 下一页
+      paginationBtns.push(
+        h('button', { class: 'lc-btn-page', disabled: page === totalPages, onClick: () => loadPage(page + 1) }, '下一页')
+      );
+
+      const pagination = h('div', { class: 'lc-pagination' }, ...paginationBtns);
+      container.replaceChildren(grid, pagination);
+
+    } catch (e) {
+      container.replaceChildren(h('div', { class: 'lc-error' }, '加载失败：' + e.message));
+    }
+  }
+
+  loadPage(1);
+  return container;
 }
 
 function renderRightPanel(p) {
@@ -262,80 +386,6 @@ function renderRightPanel(p) {
   }
 
   return rightChildren;
-}
-
-// 核心修改：数据展示图标与作者
-function renderProjectGrid(projects, isFeatured = false) {
-  if (!projects || !projects.length) return h('div', { class: 'lc-placeholder' }, '暂无作品');
-  
-  return h('div', { class: 'lc-project-grid' },
-    ...projects.map(proj => {
-      const cover = proj.featuredCoverLink || proj.creationRelease?.coverLink;
-      // 如果是代表作，卡片可以占满或单独定制宽度
-      const style = isFeatured ? 'width: 100%; max-width: 320px;' : '';
-      
-      return h('a', { 
-        href: `/detail/${proj.oid}`, 
-        class: 'lc-project-card',
-        style: style,
-        onClick: e => { e.preventDefault(); /* go(`/detail/${proj.oid}`) */ }
-      },
-        h('img', { src: cover, class: 'lc-project-cover', alt: proj.title }),
-        h('div', { class: 'lc-project-info' },
-          h('div', { class: 'lc-project-title', title: proj.title }, proj.title),
-          h('div', { class: 'lc-project-stats' },
-            h('span', { class: 'lc-project-stat' }, 
-              h('img', { src: 'https://m.ccw.site/user_projects_assets/25432a91ed06ced8e3ee3950086bc65f.svg' }), 
-              String(proj.viewCount || 0)
-            ),
-            h('span', { class: 'lc-project-stat' }, 
-              h('img', { src: 'https://m.ccw.site/user_projects_assets/5af3e5539986ec53cd67303bca5be4ef.svg' }), 
-              String(proj.likeCount || 0)
-            ),
-            h('span', { class: 'lc-project-stat' }, 
-              h('img', { src: 'https://m.ccw.site/user_projects_assets/68f383a37c5d0c0e4f1256baa94a7f01.svg' }), 
-              String(proj.commentCount || 0)
-            )
-          )
-        )
-      );
-    })
-  );
-}
-
-// 带分页的作品网格
-function renderProjectGridWithPagination(studentOid) {
-  const container = h('div', { class: 'lc-all-projects' });
-  const perPage = 20;
-
-  async function loadPage(page) {
-    container.replaceChildren(h('div', { class: 'lc-loading' }, '加载中...'));
-    try {
-      const res = await fetch(`https://community-web.ccw.site/creation/page_by_student?page=${page}&perPage=${perPage}&sortType=DESC`, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, 
-        body: JSON.stringify({ perPage, page, studentOids: [studentOid] })
-      }).then(r => r.json());
-      
-      const data = res.body?.data || [];
-      const totalPages = res.body?.totalPages || 1;
-
-      if (!data.length) return container.replaceChildren(h('div', { class: 'lc-placeholder' }, '暂无作品'));
-
-      const grid = renderProjectGrid(data);
-      const pagination = h('div', { class: 'lc-pagination' },
-        h('button', { class: 'lc-btn-page', disabled: page <= 1, onClick: () => { if (page > 1) loadPage(page - 1); } }, '上一页'),
-        h('span', {}, ` 第 ${page} / ${totalPages} 页 `),
-        h('button', { class: 'lc-btn-page', disabled: page >= totalPages, onClick: () => { if (page < totalPages) loadPage(page + 1); } }, '下一页')
-      );
-
-      container.replaceChildren(grid, pagination);
-    } catch (e) {
-      container.replaceChildren(h('div', { class: 'lc-error' }, '加载失败：' + e.message));
-    }
-  }
-
-  loadPage(1);
-  return container;
 }
 
 function formatRelativeTime(ts) {

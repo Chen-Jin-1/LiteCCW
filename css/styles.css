@@ -704,7 +704,7 @@ body {
 
 /* 徽章列表 */
 .lc-profile-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.lc-badge-group { display: flex; align-items: center; gap: 6px; }
+.lc-badge-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .lc-badge-divider { width: 1px; height: 16px; background: var(--lc-border); margin: 0 4px; }
 .lc-badge-wrap { position: relative; display: inline-flex; align-items: center; }
 .lc-badge-img { height: 27px; width: auto; border-radius: 4px; cursor: pointer; transition: filter 0.2s, opacity 0.2s; }
@@ -712,11 +712,32 @@ body {
 .lc-badge-wrap.unadorned:hover .lc-badge-img { opacity: 1; filter: grayscale(0%); }
 
 /* 徽章 Popover */
+/* 修改 .lc-badge-popover 相关样式 */
 .lc-badge-popover {
   position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) translateY(4px);
   width: 260px; background: var(--lc-surface); border: 1px solid var(--lc-border); border-radius: 8px;
   padding: 14px; box-shadow: var(--lc-shadow); opacity: 0; visibility: hidden;
-  transition: all 0.2s; z-index: 100; pointer-events: none; text-align: left;
+  transition: all 0.2s; z-index: 100; text-align: left;
+  /* 关键：去掉 pointer-events: none; */
+}
+
+/* 增加透明桥接层填补空隙 */
+.lc-badge-popover::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 12px;
+}
+
+/* 修正 popover 内部的超链接颜色 */
+.lc-badge-popover a {
+  color: var(--lc-primary);
+  text-decoration: none;
+}
+.lc-badge-popover a:hover {
+  text-decoration: underline;
 }
 .lc-badge-wrap:hover .lc-badge-popover { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
 .lc-badge-popover-head { display: flex; gap: 12px; align-items: flex-start; }
@@ -1015,7 +1036,7 @@ body {
   font-weight: 700;
   margin: 0 0 16px;
   background: linear-gradient(135deg, var(--lc-primary), #00e5ff);
-  -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: lc-fade-up 0.6s var(--lc-ease-out) both;
 }
@@ -1128,7 +1149,7 @@ body {
   line-height: 1;
   margin: 0 0 16px;
   background: linear-gradient(135deg, var(--lc-primary), #00e5ff);
-  -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: lc-404-float 3s ease-in-out infinite;
 }
@@ -1150,4 +1171,973 @@ body {
 @keyframes lc-404-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
+}
+
+/* 全局通用的入场动画类 */
+.lc-fade-up {
+  animation: lc-fade-up 0.6s var(--lc-ease-out) both;
+}
+
+/* 更新分页相关的样式 */
+.lc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px; /* 间距调小一点，因为按钮变多了 */
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lc-border);
+  flex-wrap: wrap;
+}
+
+.lc-btn-page {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  background: var(--lc-bg);
+  color: var(--lc-text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lc-btn-page:hover:not(:disabled):not(.active) {
+  border-color: var(--lc-primary);
+  color: var(--lc-primary);
+}
+
+.lc-btn-page.active {
+  background: var(--lc-primary);
+  color: var(--lc-on-primary);
+  border-color: var(--lc-primary);
+  cursor: default;
+}
+
+.lc-btn-page:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lc-page-ellipsis {
+  color: var(--lc-text-secondary);
+  padding: 0 4px;
+  user-select: none;
+}
+
+/* 次级按钮 */
+.lc-btn-secondary {
+  padding: 10px 20px;
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  background: var(--lc-surface-2);
+  color: var(--lc-text);
+  font-size: 15px;
+  cursor: pointer;
+  transition: all var(--lc-dur-fast) var(--lc-ease);
+}
+.lc-btn-secondary:hover {
+  background: color-mix(in srgb, var(--lc-border) 50%, var(--lc-surface-2));
+  border-color: var(--lc-text-secondary);
+}
+.lc-btn-secondary:active {
+  transform: scale(.97);
+}
+
+/* 统一弹窗底部的按钮容器 */
+.lc-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* 覆盖弹窗里强制 100% 宽度的设定，让按钮根据内容自适应，高度也统一 */
+.lc-modal-actions .lc-btn-primary,
+.lc-modal-actions .lc-btn-secondary {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 20px; /* 统一高度 */
+  font-size: 14px;
+}
+
+.lc-btn-primary, .lc-btn-secondary {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==================== 留言板与评论区重构 ==================== */
+
+.lc-comment-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.lc-comment-input-box {
+  display: flex;
+  flex-direction: column;
+  background: var(--lc-bg);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.lc-comment-input-box:focus-within { border-color: var(--lc-primary); }
+.lc-comment-textarea {
+  width: 100%;
+  min-height: 80px;
+  background: transparent;
+  border: none;
+  resize: vertical;
+  color: var(--lc-text);
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+}
+.lc-comment-input-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.lc-comment-input-actions button {
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.lc-comment-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lc-text);
+  background: var(--lc-surface-2);
+  padding: 12px 16px;
+  border-radius: var(--lc-radius-sm);
+  margin-top: 10px;
+}
+
+.lc-comment-fold-title {
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+  text-align: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--lc-border);
+  border-bottom: 1px solid var(--lc-border);
+  margin: 16px 0;
+}
+
+.lc-comment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 必须让有 popover 的项可以突破父级层级 */
+.lc-comment-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--lc-border);
+  position: relative; /* 保证 z-index 有效 */
+}
+.lc-comment-item.has-popover {
+  z-index: 100; /* 当鼠标悬浮时，把整条评论提到最高层 */
+}
+
+/* 折叠变暗 */
+.lc-comment-item.lc-comment-hidden {
+  opacity: 0.6;
+}
+.lc-comment-item.lc-comment-hidden:hover {
+  opacity: 1;
+}
+
+.lc-comment-avatar-wrap .lc-avatar-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lc-surface-2);
+  cursor: pointer;
+}
+
+.lc-comment-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.lc-comment-title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lc-comment-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-text);
+  cursor: pointer;
+}
+.lc-comment-name:hover { color: var(--lc-primary); }
+
+.lc-comment-tag {
+  height: 22px;
+  width: auto;
+  border-radius: 4px;
+}
+
+.lc-comment-id {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  opacity: 0.6;
+}
+
+/* 底部信息栏 (时间、工具栏同行) */
+.lc-comment-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.lc-comment-time {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+}
+
+/* 工具栏操作按钮 */
+.lc-comment-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--lc-text-secondary);
+}
+
+.lc-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.2s;
+  font-size: 13px;
+  height: 24px; /* 统一高度 */
+}
+.lc-action-btn:hover { color: var(--lc-primary); }
+.lc-action-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block; /* 避免 SVG 底部留白 */
+}
+
+/* 更多菜单容器，绝对定位作为参考 */
+.lc-comment-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+}
+
+/* 悬浮菜单本体 */
+.lc-comment-menu {
+  display: none;
+  flex-direction: column;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px; /* 给桥接层留空间 */
+  background: rgba(29, 31, 36, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  box-shadow: var(--lc-shadow);
+  z-index: 999;
+  min-width: 100px;
+  padding: 4px;
+  animation: lc-fade-up 0.15s var(--lc-ease-out);
+}
+
+/* 关键：菜单的 ::before 负责桥接鼠标，而不是 wrap 的 ::after */
+.lc-comment-menu::before {
+  content: '';
+  position: absolute;
+  top: -12px; /* 向上延伸，刚好盖住中间的空隙 */
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.lc-comment-more-wrap:hover .lc-comment-menu {
+  display: flex;
+}
+
+.lc-comment-menu-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--lc-text);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.lc-comment-menu-item:hover {
+  background: var(--lc-bg);
+}
+.lc-comment-menu-item.danger { color: var(--lc-danger); }
+
+/* 正文 */
+.lc-comment-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lc-text);
+  margin: 4px 0 8px;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.lc-comment-expand {
+  color: var(--lc-primary);
+  cursor: pointer;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.lc-comment-expand:hover { text-decoration: underline; }
+
+/* 楼中楼 */
+.lc-comment-replies {
+  margin-top: 8px;
+  padding-left: 16px;
+  border-left: 2px solid var(--lc-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ==================== 用户卡片悬浮 (全局) ==================== */
+
+.lc-user-card-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.lc-avatar-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lc-surface-2);
+}
+
+.lc-username-sm {
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+}
+
+.lc-user-card-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 8px;
+  width: 280px;
+  background: var(--lc-surface);
+  border: 1px solid var(--lc-border);
+  border-radius: 12px;
+  box-shadow: var(--lc-shadow);
+  z-index: 200;
+  display: none;
+  animation: lc-fade-up 0.2s var(--lc-ease-out);
+}
+
+/* 透明桥接层，防止鼠标移入卡片时消失 */
+.lc-user-card-popover::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  width: 100%;
+  height: 12px;
+}
+
+.lc-uc-cover {
+  height: 60px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px 12px 0 0;
+  background-color: var(--lc-surface-2);
+}
+
+.lc-uc-main {
+  padding: 0 16px 16px;
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+
+.lc-uc-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid var(--lc-surface);
+  margin-top: -20px;
+  background: var(--lc-surface);
+  object-fit: cover;
+}
+
+.lc-uc-info {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.lc-uc-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lc-text);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: color var(--lc-dur-fast) var(--lc-ease);
+}
+
+.lc-uc-auth {
+  height: 16px;
+}
+
+.lc-uc-bio {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 4px 0;
+}
+
+.lc-uc-tags {
+  display: flex;
+  gap: 4px;
+}
+
+.lc-uc-tag {
+  height: 18px;
+}
+
+.lc-uc-stats {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  background: var(--lc-bg);
+  border-radius: 0 0 12px 12px;
+  border-top: 1px solid var(--lc-border);
+}
+
+.lc-uc-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lc-uc-stats strong {
+  font-size: 14px;
+  color: var(--lc-text);
+}
+
+.lc-uc-stats span {
+  font-size: 11px;
+  color: var(--lc-text-secondary);
+  margin-top: 2px;
+}
+
+/* ==================== Tab 切换过渡动画 ==================== */
+.lc-tab-item {
+  transition: color var(--lc-dur-fast) var(--lc-ease), font-weight var(--lc-dur-fast) var(--lc-ease);
+}
+.lc-tab-item::after {
+  transition: transform var(--lc-dur-fast) var(--lc-ease), opacity var(--lc-dur-fast) var(--lc-ease);
+  opacity: 0;
+  transform: scaleX(0);
+}
+.lc-tab-item.active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* ==================== 评论列表样式 ==================== */
+.lc-comment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-comment-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--lc-border);
+}
+
+
+/* 第一行 */
+.lc-comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.lc-comment-title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lc-comment-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lc-text-secondary);
+  cursor: pointer;
+}
+.lc-comment-name:hover { color: var(--lc-primary); }
+.lc-comment-tag { height: 18px; }
+.lc-comment-id {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  opacity: 0.6;
+}
+
+/* 右侧工具栏 */
+.lc-comment-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--lc-text-secondary);
+}
+.lc-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.2s;
+  font-size: 13px;
+}
+.lc-action-btn:hover {
+  color: var(--lc-primary);
+}
+.lc-action-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* 正文 */
+.lc-comment-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lc-text);
+  margin-bottom: 8px;
+}
+
+.lc-comment-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+}
+
+/* 展开按钮 */
+.lc-comment-expand {
+  color: var(--lc-primary);
+  cursor: pointer;
+}
+.lc-comment-expand:hover { text-decoration: underline; }
+
+/* 楼中楼缩进 */
+.lc-comment-replies {
+  margin-top: 12px;
+  padding-left: 16px;
+  border-left: 2px solid var(--lc-border);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==================== 全屏图片查看 ==================== */
+.lc-image-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  animation: lc-fade-in 0.2s;
+}
+.lc-full-image {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+/* 限制评论图片尺寸 */
+.lc-comment-img {
+  max-width: 100%;
+  max-height: 250px;
+  object-fit: contain;
+  border-radius: 6px;
+  margin: 4px 0;
+  display: block;
+  background: var(--lc-surface-2);
+  cursor: zoom-in;
+}
+
+/* 修正行的对齐方式 */
+.lc-comment-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.lc-comment-time {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+}
+
+/* 调整评论中的勋章图片大小 */
+.lc-comment-tag {
+  height: 22px;
+  width: auto;
+  border-radius: 4px;
+}
+
+/* 确保小头像在卡片里显示正常 */
+.lc-comment-avatar-wrap .lc-avatar-lg {
+  width: 48px;  /* 调大了一点点，显得更舒适 */
+  height: 48px;
+}
+
+/* 滚动加载的提示 */
+.lc-loading-more {
+  text-align: center;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+}
+
+/* 修复工具栏内部对齐问题，让文字与图标居中对齐 */
+.lc-action-btn {
+  display: inline-flex;
+  align-items: center; /* 修复图标和数字不齐 */
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.2s;
+  font-size: 13px;
+}
+.lc-action-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block; /* 防止 SVG 下方有基线留白 */
+}
+
+/* 修复菜单弹出时必须往正下方移的问题，增加隐形的桥上滑区 */
+.lc-comment-more-wrap {
+  position: relative;
+}
+.lc-comment-more-wrap::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 12px; /* 鼠标划过这里不会触发 mouseleave */
+}
+
+/* 添加毛玻璃背景 */
+.lc-comment-menu {
+  display: none;
+  flex-direction: column;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px; /* 稍微下移一点，透过桥接区 */
+  background: rgba(29, 31, 36, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  box-shadow: var(--lc-shadow);
+  z-index: 100;
+  min-width: 100px;
+  padding: 4px;
+  animation: lc-fade-up 0.15s var(--lc-ease-out);
+}
+.lc-comment-more-wrap:hover .lc-comment-menu {
+  display: flex;
+}
+
+/* 评论顶部和昵称字号微调 */
+.lc-comment-header {
+  margin-bottom: 6px;
+}
+.lc-comment-name {
+  font-size: 14px; /* 稍微比正文大一点点即可 */
+  font-weight: 600;
+  color: var(--lc-text);
+}
+
+/* 修复 lc-load-more-trigger */
+.lc-load-more-trigger {
+  text-align: center;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+  user-select: none;
+}
+
+/* 修复折叠评论：只保留变暗，加上平滑过渡 */
+.lc-comment-item {
+  transition: opacity var(--lc-dur) var(--lc-ease);
+}
+
+.lc-comment-item.lc-comment-hidden {
+  opacity: 0.6 !important; 
+}
+
+.lc-comment-item.lc-comment-hidden:hover {
+  opacity: 1 !important;
+}
+
+/* 补齐 lc-load-more-trigger */
+.lc-load-more-trigger {
+  text-align: center;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+  user-select: none;
+}
+
+/* 修复触发器样式，避免在顶部突兀显示 */
+.lc-load-more-trigger {
+  text-align: center;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+  user-select: none;
+  width: 100%;
+}
+
+/* 修复菜单出场动画 */
+.lc-comment-menu {
+  display: none;
+  flex-direction: column;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px; 
+  background: rgba(29, 31, 36, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+  box-shadow: var(--lc-shadow);
+  z-index: 999;
+  min-width: 100px;
+  padding: 4px;
+  
+  /* 修复出场动画 */
+  animation: lc-fade-up 0.15s var(--lc-ease-out);
+  transform-origin: top right;
+}
+
+.lc-comment-more-wrap:hover .lc-comment-menu {
+  display: flex;
+}
+
+/* 菜单项的过渡效果 */
+.lc-comment-menu-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--lc-text);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background var(--lc-dur-fast) var(--lc-ease), color var(--lc-dur-fast) var(--lc-ease);
+}
+
+.lc-comment-menu-item:hover {
+  background: var(--lc-bg);
+}
+
+.lc-comment-menu-item.danger {
+  color: var(--lc-danger);
+}
+
+.lc-comment-menu-item.danger:hover {
+  background: color-mix(in srgb, var(--lc-danger) 10%, transparent);
+}
+
+/* 评论中的表情包 */
+.lc-comment-emoji {
+  height: 28px;
+  width: auto;
+  vertical-align: middle;
+  margin: 0 2px;
+  display: inline-block;
+}
+
+/* 评论中的卡片占位/预览 */
+.lc-comment-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--lc-surface-2);
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 8px 0;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.lc-comment-card:hover {
+  border-color: var(--lc-primary);
+  background: color-mix(in srgb, var(--lc-primary) 10%, var(--lc-surface-2));
+}
+
+.lc-card-icon {
+  font-size: 24px;
+}
+
+.lc-card-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lc-text);
+}
+
+.lc-card-sub {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  font-family: monospace;
+}
+
+/* 修改卡片样式，变成拼接式 */
+.lc-link-card {
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--lc-surface-2);
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  max-width: 100%;
+  height: 36px; /* 固定高度，看着更整齐 */
+}
+
+.lc-link-card:hover {
+  border-color: var(--lc-primary);
+}
+
+/* 左侧紫色区域 */
+.lc-link-card-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: #7b43f6; /* 官方紫色 */
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+/* SVG 图标大小修正 */
+.lc-link-card-badge svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* 右侧文字区域 */
+.lc-link-card-text {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--lc-text);
+  font-family: monospace;
+  background: var(--lc-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 稍微把用户卡片的封面加高一点 */
+.lc-uc-cover {
+  height: 90px; /* 从 60px 加高到 90px */
+}
+
+/* 评论区表情包的大小 */
+.lc-comment-emoji {
+  height: 28px;
+  width: auto;
+  vertical-align: middle;
+  margin: 0 2px;
+  display: inline-block;
+}
+
+/* 回复提示行 */
+.lc-comment-reply-to {
+  font-size: 13px;
+  color: var(--lc-text-secondary);
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  background: var(--lc-bg);
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.lc-comment-reply-name {
+  color: var(--lc-primary);
+  cursor: pointer;
+}
+.lc-comment-reply-name:hover {
+  text-decoration: underline;
+}
+
+.lc-comment-reply-id {
+  color: var(--lc-text-secondary);
+  text-decoration: none;
+}
+.lc-comment-reply-id:hover {
+  color: var(--lc-primary);
+  text-decoration: underline;
+}
+
+/* 定位高亮闪烁效果 */
+.lc-comment-highlight {
+  animation: lc-highlight-flash 2s var(--lc-ease-out);
+}
+
+@keyframes lc-highlight-flash {
+  0%, 100% { background: transparent; }
+  20%, 80% { background: color-mix(in srgb, var(--lc-primary) 15%, transparent); }
 }
