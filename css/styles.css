@@ -1990,7 +1990,7 @@ body {
 
 /* 评论中的表情包 */
 .lc-comment-emoji {
-  height: 28px;
+  height: 50px;
   width: auto;
   vertical-align: middle;
   margin: 0 2px;
@@ -2140,4 +2140,44 @@ body {
 @keyframes lc-highlight-flash {
   0%, 100% { background: transparent; }
   20%, 80% { background: color-mix(in srgb, var(--lc-primary) 15%, transparent); }
+}
+
+.lc-user-card-popover,
+.lc-image-mask {
+  animation: lc-fade-up 0.2s var(--lc-ease-out);
+}
+
+/* 楼中楼高亮 */
+.lc-comment-highlight {
+  animation: lc-highlight-flash 2s var(--lc-ease-out);
+}
+@keyframes lc-highlight-flash {
+  0%, 100% { background: transparent; }
+  20%, 80% { background: color-mix(in srgb, var(--lc-primary) 15%, transparent); }
+}
+
+/* 字数统计 */
+.lc-char-count {
+  font-size: 12px;
+  color: var(--lc-text-secondary);
+  user-select: none;
+  transition: color 0.2s;
+}
+
+.lc-action-btn.active {
+  color: var(--lc-primary);
+}
+
+/* 内联快捷回复框 */
+.lc-inline-reply-box {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--lc-bg);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius-sm);
+}
+.lc-inline-reply-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }

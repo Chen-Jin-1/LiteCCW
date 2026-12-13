@@ -107,7 +107,11 @@ function buildUISkeleton(p, d) {
       h('div', { class: 'lc-widget-header', style: 'margin-bottom: 16px;' },
         h('h2', { class: 'lc-widget-title', style: 'border:none; padding:0;' }, '留言板')
       ),
-      renderCommentSection({ subjectOid: p.studentOid })
+      renderCommentSection({ 
+        subjectOid: p.studentOid, 
+        subjectAuthorOid: p.studentOid,
+        outline: p.name
+      })
     )
   );
 
